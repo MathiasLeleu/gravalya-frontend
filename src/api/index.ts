@@ -886,7 +886,7 @@ export async function updateOrder(
   data: {
     statut?: 
     | "EN_ATTENTE"
-    | "PREPARATION"
+    | "EN_PREPARATION"
     | "CONFIRMEE"
     | "EXPEDIEE"
     | "LIVREE"

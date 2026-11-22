@@ -71,7 +71,7 @@ export interface IUserOrderRelayPoint {
 
 export interface IUserOrder {
     id: number;
-    statut: "EN_ATTENTE" | "PREPARATION" | "CONFIRMEE" | "EXPEDIEE" | "LIVREE" | "ANNULEE";
+    statut: "EN_ATTENTE" | "EN_PREPARATION" | "CONFIRMEE" | "EXPEDIEE" | "LIVREE" | "ANNULEE";
     orderNumber: string;
     customerEmail: string;
     amount: number;

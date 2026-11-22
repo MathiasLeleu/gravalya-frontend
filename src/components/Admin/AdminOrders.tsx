@@ -4,6 +4,7 @@ import "./admin-orders.css";
 
 type OrderStatus =
     | "EN_ATTENTE"
+    | "EN_PREPARATION"
     | "CONFIRMEE"
     | "EXPEDIEE"
     | "LIVREE"
@@ -69,6 +70,7 @@ type Order = {
 
 const statusLabels: Record<OrderStatus, string> = {
     EN_ATTENTE: "En attente",
+    EN_PREPARATION: "En préparation",
     CONFIRMEE: "Confirmée",
     EXPEDIEE: "Expédiée",
     LIVREE: "Livrée",
@@ -77,6 +79,7 @@ const statusLabels: Record<OrderStatus, string> = {
 
 const statusClasses: Record<OrderStatus, string> = {
     EN_ATTENTE: "pending",
+    EN_PREPARATION: "processing",
     CONFIRMEE: "processing",
     EXPEDIEE: "shipped",
     LIVREE: "completed",
@@ -85,6 +88,7 @@ const statusClasses: Record<OrderStatus, string> = {
 
 const statusOptions: OrderStatus[] = [
     "EN_ATTENTE",
+    "EN_PREPARATION",
     "CONFIRMEE",
     "EXPEDIEE",
     "LIVREE",
@@ -287,6 +291,7 @@ export default function AdminOrders() {
                 >
                     <option value="all">Toutes les commandes</option>
                     <option value="EN_ATTENTE">En attente</option>
+                    <option value="EN_PREPARATION">En préparation</option>
                     <option value="CONFIRMEE">Confirmées</option>
                     <option value="EXPEDIEE">Expédiées</option>
                     <option value="LIVREE">Livrées</option>

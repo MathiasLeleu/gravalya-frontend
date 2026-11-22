@@ -7,6 +7,7 @@ import "./admin-dashboard.css";
 
 type OrderStatus =
     | "EN_ATTENTE"
+    | "EN_PREPARATION"
     | "CONFIRMEE"
     | "EXPEDIEE"
     | "LIVREE"
@@ -25,6 +26,7 @@ type DashboardOrder = {
 
 const statusLabels: Record<OrderStatus, string> = {
     EN_ATTENTE: "En attente",
+    EN_PREPARATION: "En préparation",
     CONFIRMEE: "Confirmée",
     EXPEDIEE: "Expédiée",
     LIVREE: "Livrée",
