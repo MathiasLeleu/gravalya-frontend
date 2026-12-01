@@ -1,15 +1,17 @@
-import { useEffect, useMemo, useState } from "react"
+/*import { useEffect, useMemo, useState } from "react"*/
 import { Link } from "react-router-dom"
+/*
 import SearchSortBar from "../../components/SearchSortBar/SearchSortBar";
 import { filterAndSort, type SortValue } from "../../components/SearchSortBar/SearchSortUtils.ts";
-import "./home.css"
 
 import { getImageUrl } from "../../utils/imageUrl";
 
 import { getCategories } from "../../api"
 import type { ICategory } from "../../@types"
- 
+*/
+import "./home.css"
 export default function Home() {
+/*
     const [search, setSearch] = useState<string>("")
     const [sort, setSort] = useState<SortValue>("default")
     const [categories, setCategories] = useState<ICategory[]>([])
@@ -39,6 +41,7 @@ export default function Home() {
         () => filterAndSort(categories, search, sort),
         [categories, search, sort]
     )
+*/
     return (
         <main className="home-page">
 
@@ -68,7 +71,7 @@ export default function Home() {
                 <p className="default-text">Une idée sur-mesure ? Contactez-nous</p>
 
             </header>
-
+{/*
             <section className="home-page-categories">
                 <h2 className="sub-title">Nos catégories</h2>
  
@@ -105,7 +108,7 @@ export default function Home() {
                 )}
 
             </section>
-
+*/}
         </main>
     )
 }
