@@ -47,6 +47,25 @@
     border-radius: 6px;
 }
 
+.home-page-categories-actions {
+    text-align: center;
+}
+
+.home-page-button {
+    cursor: pointer;
+    border: none;
+    font: inherit;
+}
+
+.home-page-button:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.home-page-categories > .home-page-button {
+    display: block;
+    margin: 20px auto 30px;
+}
 
 /*
    CATEGORIES
@@ -68,7 +87,7 @@
 .home-page-categories ul {
     display: grid;
 
-    grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 320px));
+    grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 320px));
     justify-content: center;
 
     gap: 40px;
