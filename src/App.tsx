@@ -14,6 +14,7 @@ import Home from './pages/Home/Home'
 import AllProducts from './pages/AllProducts/AllProducts'
 import Product from './pages/Product/Product'
 import Auth from './pages/Auth/Auth'
+import EmailVerification from './pages/EmailVerification/EmailVerification'
 import Checkout from './pages/Checkout/Checkout'
 import OrderConfirmation from './pages/OrderConfirmation/OrderConfirmation'
 import Profile from './pages/Profile/Profile'
@@ -103,6 +104,7 @@ function App() {
                         <Route path="/produits/categorie/:slug" element={<AllProducts />} />
                         <Route path="/produits/:id" element={<Product />} />
                         <Route path="/connexion" element={<Auth />} />
+                        <Route path="/verification-email" element={<EmailVerification />} />
                         <Route path="/commande" element={<Checkout />} />
                         <Route path="/commande/confirmation" element={<OrderConfirmation />} />
 

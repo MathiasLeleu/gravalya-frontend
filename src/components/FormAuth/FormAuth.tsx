@@ -1,5 +1,5 @@
 import { useState, type SubmitEvent } from "react";
-import { registerUser } from "../../api";
+import { registerUser, resendVerificationEmail } from "../../api";
 
 export default function FormAuth() {
   const [firstName, setFirstName] = useState("");
@@ -7,6 +7,8 @@ export default function FormAuth() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [isResending, setIsResending] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState("");
 
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
@@ -37,21 +39,20 @@ export default function FormAuth() {
     setIsLoading(true);
 
     try {
-      await registerUser({
-        firstName,
-        lastName,
-        email,
-        password,
-        confirmPassword,
-      });
+        const response = await registerUser({
+          firstName,
+          lastName,
+          email,
+          password,
+          confirmPassword,
+        });
 
-      setSuccess("Votre compte a été créé avec succès.");
+        setSuccess(response.message);
 
-      setFirstName("");
-      setLastName("");
-      setEmail("");
-      setPassword("");
-      setConfirmPassword("");
+        setFirstName("");
+        setLastName("");
+        setPassword("");
+        setConfirmPassword("");
     } catch (error) {
       if (error instanceof Error) {
         setError(error.message);
@@ -60,6 +61,31 @@ export default function FormAuth() {
       }
     } finally {
       setIsLoading(false);
+    }
+  }
+
+  async function handleResendVerificationEmail() {
+    setError("");
+    setResendSuccess("");
+
+    if (!email.trim()) {
+      setError("Veuillez renseigner votre adresse e-mail.");
+      return;
+    }
+
+    setIsResending(true);
+
+    try {
+      const response = await resendVerificationEmail(email);
+      setResendSuccess(response.message);
+    } catch (error) {
+      if (error instanceof Error) {
+        setError(error.message);
+      } else {
+        setError("Impossible de renvoyer l'e-mail de vérification.");
+      }
+    } finally {
+      setIsResending(false);
     }
   }
 
@@ -124,7 +150,25 @@ export default function FormAuth() {
 
       {error && <p className="auth-error">{error}</p>}
 
-      {success && <p className="auth-success">{success}</p>}
+      {success && (
+        <>
+          <p className="auth-success">{success}</p>
+
+          <button
+            type="button"
+            onClick={handleResendVerificationEmail}
+            disabled={isResending}
+          >
+            {isResending
+              ? "Envoi en cours..."
+              : "Renvoyer l'e-mail de vérification"}
+          </button>
+
+          {resendSuccess && (
+            <p className="auth-success">{resendSuccess}</p>
+          )}
+        </>
+      )}
 
       <button type="submit" disabled={isLoading}>
         {isLoading ? "Création du compte..." : "Créer mon compte"}

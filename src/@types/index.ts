@@ -7,10 +7,7 @@ export interface IRegisterPayload {
 }
 
 export interface IRegisterResponse {
-  firstName: string;
-  lastName: string;
-  email: string;
-  role: "user" | "admin";
+  message: string;
 }
 
 export interface ILoginPayload {

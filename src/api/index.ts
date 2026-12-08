@@ -62,6 +62,50 @@ export async function registerUser(
   return data;
 }
 
+export async function resendVerificationEmail(
+  email: string
+): Promise<{ message: string }> {
+  const response = await fetch(`${baseUrl}/resend-verification-email`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ email }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Impossible de renvoyer l'e-mail de vérification."
+    );
+  }
+
+  return data;
+}
+
+export async function verifyEmail(
+  token: string
+): Promise<{ message: string }> {
+  const response = await fetch(`${baseUrl}/verify-email`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ token }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Impossible de vérifier votre adresse e-mail."
+    );
+  }
+
+  return data;
+}
+
 export async function loginUser(
   payload: ILoginPayload
 ): Promise<ILoginResponse> {
