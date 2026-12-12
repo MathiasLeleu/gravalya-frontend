@@ -289,22 +289,20 @@ export default function Checkout() {
     0
   );
 
+  const cartTotalWeightGrams = cart.reduce(
+    (total, item) =>
+      total + Number(item.product.weight) * item.quantity,
+    0
+  );
+
   const cartTotalWeight =
-    Math.round(
-      (
-        cart.reduce(
-          (total, item) =>
-            total + Number(item.product.weight) * item.quantity,
-          0
-        ) / 1000
-      ) * 1000
-    ) / 1000;
+    Math.round((cartTotalWeightGrams / 1000) * 1000) / 1000;
 
   const selectedShippingRate = shippingRates.find(
     (rate) =>
       rate.shippingMethodId === shippingMethod &&
-      cartTotalWeight >= Number(rate.minWeight) &&
-      cartTotalWeight <= Number(rate.maxWeight)
+      cartTotalWeightGrams >= Number(rate.minWeight) &&
+      cartTotalWeightGrams <= Number(rate.maxWeight)
   );
 
   const canLoadShippingOptions =
@@ -741,8 +739,8 @@ export default function Checkout() {
                     return shippingRates.some(
                       (rate) =>
                         rate.shippingMethodId === method.id &&
-                        cartTotalWeight >= Number(rate.minWeight) &&
-                        cartTotalWeight <= Number(rate.maxWeight)
+                        cartTotalWeightGrams >= Number(rate.minWeight) &&
+                        cartTotalWeightGrams <= Number(rate.maxWeight)
                     );
                   }
 
@@ -815,9 +813,9 @@ export default function Checkout() {
                                       (rate) =>
                                         rate.shippingMethodId ===
                                           method.id &&
-                                        cartTotalWeight >=
+                                        cartTotalWeightGrams >=
                                           Number(rate.minWeight) &&
-                                        cartTotalWeight <=
+                                        cartTotalWeightGrams <=
                                           Number(rate.maxWeight)
                                     );
 

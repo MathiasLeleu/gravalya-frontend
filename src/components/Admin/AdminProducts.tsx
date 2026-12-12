@@ -1294,7 +1294,7 @@ async function handleAttachCloudinaryPicture() {
                             <div className="admin-edit-row">
                                 <div className="admin-edit-field">
                                     <label htmlFor="create-product-weight">
-                                        Poids
+                                        Poids (g)
                                     </label>
                                     <input
                                         id="create-product-weight"
@@ -1950,7 +1950,7 @@ async function handleAttachCloudinaryPicture() {
                             <div className="admin-edit-row">
                                 <div className="admin-edit-field">
                                     <label htmlFor="edit-product-weight">
-                                        Poids
+                                        Poids (g)
                                     </label>
                                     <input
                                         id="edit-product-weight"
