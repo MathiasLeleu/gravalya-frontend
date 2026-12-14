@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getAllOrders, refreshSendcloudShipment, retrySendcloudShipment, updateOrder } from "../../api";
+import { cancelOrder, getAllOrders, refreshSendcloudShipment, retrySendcloudShipment, updateOrder } from "../../api";
 import "./admin-orders.css";
 
 type OrderStatus =
@@ -92,7 +92,6 @@ const statusOptions: OrderStatus[] = [
     "CONFIRMEE",
     "EXPEDIEE",
     "LIVREE",
-    "ANNULEE",
 ];
 
 function formatPrice(value: number | string) {
@@ -216,6 +215,54 @@ export default function AdminOrders() {
                 error instanceof Error
                     ? error.message
                     : "Impossible de modifier le statut."
+            );
+        } finally {
+            setSaving(false);
+        }
+    };
+
+    const handleCancelOrder = async () => {
+        if (
+            !selectedOrder ||
+            !["EN_ATTENTE", "EN_PREPARATION"].includes(selectedOrder.statut)
+        ) {
+            return;
+        }
+
+        const confirmed = window.confirm(
+            `Confirmer l'annulation de la commande ${selectedOrder.orderNumber} ?`
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        try {
+            setSaving(true);
+            setSaveError("");
+
+            await cancelOrder(selectedOrder.id);
+
+            const cancelledOrder = {
+                ...selectedOrder,
+                statut: "ANNULEE" as const,
+            };
+
+            setOrders((currentOrders) =>
+                currentOrders.map((order) =>
+                    order.id === selectedOrder.id
+                        ? cancelledOrder
+                        : order
+                )
+            );
+
+            setSelectedOrder(cancelledOrder);
+            setSelectedStatus("ANNULEE");
+        } catch (error) {
+            setSaveError(
+                error instanceof Error
+                    ? error.message
+                    : "Impossible d'annuler la commande."
             );
         } finally {
             setSaving(false);
@@ -660,6 +707,12 @@ export default function AdminOrders() {
                                 }
                                 aria-label="Modifier le statut de la commande"
                             >
+                                {selectedOrder.statut === "ANNULEE" && (
+                                    <option value="ANNULEE" disabled>
+                                        Annulée
+                                    </option>
+                                )}
+
                                 {statusOptions.map((status) => (
                                     <option
                                         key={status}
@@ -682,14 +735,24 @@ export default function AdminOrders() {
                                 onClick={handleStatusUpdate}
                                 disabled={
                                     saving ||
-                                    selectedStatus ===
-                                        selectedOrder.statut
+                                    selectedStatus === selectedOrder.statut
                                 }
                             >
                                 {saving
                                     ? "Enregistrement..."
                                     : "Enregistrer le statut"}
                             </button>
+
+                            {["EN_ATTENTE", "EN_PREPARATION"].includes(selectedOrder.statut) && (
+                                <button
+                                    type="button"
+                                    className="admin-order-button"
+                                    onClick={handleCancelOrder}
+                                    disabled={saving}
+                                >
+                                    {saving ? "Traitement..." : "Annuler la commande"}
+                                </button>
+                            )}
                         </section>
                     </article>
                 )}
