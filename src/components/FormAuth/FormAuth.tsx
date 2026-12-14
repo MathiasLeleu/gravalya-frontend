@@ -47,7 +47,9 @@ export default function FormAuth() {
           confirmPassword,
         });
 
-        setSuccess(response.message);
+        setSuccess(
+          `${response.message} Veuillez consulter votre boîte mail et cliquer sur le lien de confirmation pour activer votre compte. Pensez également à vérifier vos courriers indésirables.`
+        );
 
         setFirstName("");
         setLastName("");

@@ -83,9 +83,9 @@ export default function EmailVerification() {
                 Votre adresse e-mail a été vérifiée avec succès.
               </p>
               <p>Vous pouvez maintenant vous connecter à votre compte.</p>
-              <Link to="/connexion" className="auth-submit">
+              <Link to="/connexion" className="auth-button">
                 Se connecter
-                </Link>
+              </Link>
             </>
           )}
 
