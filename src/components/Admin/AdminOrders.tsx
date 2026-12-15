@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { cancelOrder, getAllOrders, refreshSendcloudShipment, retrySendcloudShipment, updateOrder } from "../../api";
+import { cancelOrder,createSendcloudShipment, downloadSendcloudLabel, getAllOrders, refreshSendcloudShipment, retrySendcloudShipment, updateOrder } from "../../api";
 import "./admin-orders.css";
 
 type OrderStatus =
@@ -118,7 +118,7 @@ export default function AdminOrders() {
     const [saveError, setSaveError] = useState("");
 
     const [sendcloudAction, setSendcloudAction] = useState<
-        "refresh" | "retry" | null
+        "create" | "refresh" | "retry" | "download" | null
     >(null);
 
     const [sendcloudError, setSendcloudError] = useState("");
@@ -270,7 +270,7 @@ export default function AdminOrders() {
     };
 
     const handleSendcloudAction = async (
-        action: "refresh" | "retry"
+        action: "create" | "refresh" | "retry"
     ) => {
         if (!selectedOrder || sendcloudAction) {
             return;
@@ -281,7 +281,9 @@ export default function AdminOrders() {
             setSendcloudError("");
             setSendcloudMessage("");
 
-            if (action === "refresh") {
+            if (action === "create") {
+                await createSendcloudShipment(selectedOrder.id);
+            } else if (action === "refresh") {
                 await refreshSendcloudShipment(selectedOrder.id);
             } else {
                 await retrySendcloudShipment(selectedOrder.id);
@@ -300,15 +302,50 @@ export default function AdminOrders() {
             }
 
             setSendcloudMessage(
-                action === "refresh"
-                    ? "Les informations de l'expédition ont été actualisées."
-                    : "La demande de relance a été traitée."
+                action === "create"
+                    ? "La demande de création Sendcloud a été traitée."
+                    : action === "refresh"
+                        ? "Les informations de l'expédition ont été actualisées."
+                        : "La demande de relance a été traitée."
             );
         } catch (error) {
             setSendcloudError(
                 error instanceof Error
                     ? error.message
                     : "Une erreur est survenue lors de l'action Sendcloud."
+            );
+        } finally {
+            setSendcloudAction(null);
+        }
+    };
+
+    const handleDownloadSendcloudLabel = async () => {
+        if (!selectedOrder || sendcloudAction) {
+            return;
+        }
+
+        try {
+            setSendcloudAction("download");
+            setSendcloudError("");
+            setSendcloudMessage("");
+
+            const blob = await downloadSendcloudLabel(selectedOrder.id);
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = `etiquette-${selectedOrder.orderNumber}.pdf`;
+
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+
+            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+        } catch (error) {
+            setSendcloudError(
+                error instanceof Error
+                    ? error.message
+                    : "Impossible de télécharger l'étiquette Sendcloud."
             );
         } finally {
             setSendcloudAction(null);
@@ -613,15 +650,18 @@ export default function AdminOrders() {
                                 </p>
                             )}
 
-                            {selectedOrder.sendcloudLabelUrl && (
+                            {selectedOrder.sendcloudParcelId && (
                                 <p>
-                                    <a
-                                        href={selectedOrder.sendcloudLabelUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
+                                    <button
+                                        type="button"
+                                        className="admin-order-button"
+                                        onClick={handleDownloadSendcloudLabel}
+                                        disabled={sendcloudAction !== null}
                                     >
-                                        Ouvrir l'étiquette d'expédition
-                                    </a>
+                                        {sendcloudAction === "download"
+                                            ? "Téléchargement..."
+                                            : "Télécharger l'étiquette d'expédition"}
+                                    </button>
                                 </p>
                             )}
 
@@ -643,6 +683,23 @@ export default function AdminOrders() {
                                     {sendcloudError}
                                 </p>
                             )}
+
+                            {["CONFIRMEE", "EN_PREPARATION"].includes(selectedOrder.statut) &&
+                                !selectedOrder.sendcloudShipmentId &&
+                                ["NON_CREEE", "DRY_RUN"].includes(
+                                    selectedOrder.sendcloudStatus || "NON_CREEE"
+                                ) && (
+                                    <button
+                                        type="button"
+                                        className="admin-order-button"
+                                        onClick={() => handleSendcloudAction("create")}
+                                        disabled={sendcloudAction !== null}
+                                    >
+                                        {sendcloudAction === "create"
+                                            ? "Création en cours..."
+                                            : "Créer l'expédition Sendcloud"}
+                                    </button>
+                                )}
 
                             {selectedOrder.sendcloudShipmentId && (
                                 <button

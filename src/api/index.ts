@@ -885,6 +885,26 @@ export async function getAllOrders() {
   return data;
 }
 
+export async function createSendcloudShipment(orderId: number) {
+  const response = await authFetch(
+    `${baseUrl}/admin/orders/${orderId}/sendcloud/create`,
+    {
+      method: "POST",
+      headers: getAuthHeaders(),
+    }
+  );
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Impossible de créer l'expédition Sendcloud."
+    );
+  }
+
+  return data;
+}
+
 export async function refreshSendcloudShipment(orderId: number) {
   const response = await authFetch(
     `${baseUrl}/admin/orders/${orderId}/sendcloud/refresh`,
@@ -903,6 +923,31 @@ export async function refreshSendcloudShipment(orderId: number) {
   }
 
   return data;
+}
+
+export async function downloadSendcloudLabel(orderId: number) {
+  const response = await authFetch(
+    `${baseUrl}/admin/orders/${orderId}/sendcloud/label`,
+    {
+      method: "GET",
+      headers: getAuthHeaders(),
+    }
+  );
+
+  if (!response.ok) {
+    let message = "Impossible de télécharger l'étiquette Sendcloud.";
+
+    try {
+      const data = await response.json();
+      message = data.message || message;
+    } catch {
+      // La réponse peut être vide ou non JSON.
+    }
+
+    throw new Error(message);
+  }
+
+  return response.blob();
 }
 
 export async function retrySendcloudShipment(orderId: number) {
