@@ -600,7 +600,9 @@ export default function AdminOrders() {
                             <p>
                                 <strong>Statut :</strong>{" "}
                                 {selectedOrder.sendcloudStatus === "CREEE"
-                                    ? "Expédition créée"
+                                ? "Expédition créée"
+                                : selectedOrder.sendcloudStatus === "ANNULEE"
+                                    ? "Expédition annulée"
                                     : selectedOrder.sendcloudStatus === "EN_COURS"
                                     ? "Création en cours"
                                     : selectedOrder.sendcloudStatus === "ERREUR"
