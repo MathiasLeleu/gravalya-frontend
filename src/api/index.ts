@@ -989,7 +989,7 @@ export async function updateOrder(
     shippingCity?: string;
     shippingPhone?: string;
     relayPoint?: {
-      relayPointId: number;
+      relayPointId: string;
       relayPointName: string;
       relayPointAddress: string;
       relayPointPostalCode: string;

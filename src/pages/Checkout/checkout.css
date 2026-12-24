@@ -299,6 +299,35 @@
 
 }
 
+.checkout-relay-mode-selector {
+  display: flex;
+  gap: 12px;
+  margin: 16px 0 20px;
+}
+
+.checkout-relay-mode-selector button {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid #ccc;
+  border-radius: 8px;
+  background: #fff;
+  color: #333;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s, color 0.2s, border-color 0.2s;
+}
+
+.checkout-relay-mode-selector button.active {
+  background: #222;
+  color: #fff;
+  border-color: #222;
+}
+
+.checkout-relay-mode-selector button:hover {
+  border-color: #222;
+}
+
 
 /* ========================================
    PAIEMENT

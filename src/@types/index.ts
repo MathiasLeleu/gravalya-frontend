@@ -58,7 +58,7 @@ export interface IUserOrderLine {
 }
 
 export interface IUserOrderRelayPoint {
-    relayPointId: number;
+    relayPointId: string;
     relayPointName: string;
     relayPointAddress: string;
     relayPointPostalCode: string;
@@ -233,7 +233,7 @@ export interface ICreateOrderPayload {
     shippingPhone: string;
     shippingOptionCode?: string;
     relayPoint?: {
-        relayPointId: number;
+        relayPointId: string;
         relayPointName: string;
         relayPointAddress: string;
         relayPointPostalCode: string;
@@ -258,7 +258,7 @@ export interface IShippingRate {
 }
 
 export interface IRelayPoint {
-    relayPointId: number;
+    relayPointId: string;
     relayPointName: string;
     relayPointAddress: string;
     relayPointPostalCode: string;
