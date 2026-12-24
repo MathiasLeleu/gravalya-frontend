@@ -656,6 +656,63 @@
     outline-offset: 3px;
 }
 
+/* ========================================
+   WIDGET MONDIAL RELAY
+======================================== */
+
+.myorders-relay-modal {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+
+    width: 100%;
+    margin-top: 15px;
+    padding: 15px;
+
+    border: 1px solid #dddddd;
+    border-radius: 6px;
+
+    background-color: #ffffff;
+}
+
+.myorders-relay-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+}
+
+.myorders-relay-modal-header h4 {
+    margin: 0;
+}
+
+.myorders-relay-modal-header button {
+    padding: 8px 12px;
+    border: 1px solid #cccccc;
+    border-radius: 4px;
+    background: #ffffff;
+    cursor: pointer;
+}
+
+.myorders-relay-modal #Zone_Widget {
+    width: 100%;
+    min-height: 450px;
+    overflow: visible;
+}
+
+@media (max-width: 600px) {
+    .myorders-relay-modal {
+        padding: 10px;
+    }
+
+    .myorders-relay-modal-header {
+        align-items: flex-start;
+    }
+
+    .myorders-relay-modal #Zone_Widget {
+        min-height: 500px;
+    }
+}
 
 /* ========================================
    MOBILE

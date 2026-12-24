@@ -10,29 +10,18 @@ import {
   getShippingRates,
   createOrder,
   createCheckoutSession,
-  getRelayPoints,
-  getShippingOptions,
 } from "../../api";
 
 import type {
   IShippingMethod,
   IShippingRate,
   IRelayPoint,
-  IShippingOption,
 } from "../../@types";
 
-const shippingServiceCodes: Record<string, string> = {
-  "Colissimo-Domicile": "colissimo:home/fr",
-  "Colissimo-Point relais": "colissimo:post-office",
-
-  "Chronopost-Domicile": "chronopost:18",
-  "Chronopost-Point relais": "chronopost:service_point",
-
-  "Mondial Relay-Domicile":
-    "mondial_relay:home_domestic,dualapi/c2c",
-  "Mondial Relay-Point relais":
-    "mondial_relay:service_point,dualapi/size=l,c2c",
-};
+import {
+  loadMondialRelayWidget,
+  type MondialRelayParcelShop,
+} from "../../utils/mondialRelayWidget";
 
 export default function Checkout() {
   const cart = useAuthStore((state) => state.cart);
@@ -47,17 +36,14 @@ export default function Checkout() {
 
   const [shippingMethods, setShippingMethods] = useState<IShippingMethod[]>([]);
   const [shippingRates, setShippingRates] = useState<IShippingRate[]>([]);
-  const [shippingOptions, setShippingOptions] = useState<IShippingOption[]>([]);
-  const [loadedShippingOptionsKey, setLoadedShippingOptionsKey] =
-    useState<string | null>(null);
   const [isRelayModalOpen, setIsRelayModalOpen] = useState(false);
-  const [relayPoints, setRelayPoints] = useState<IRelayPoint[]>([]);
   const [selectedRelayPoint, setSelectedRelayPoint] =
     useState<IRelayPoint | null>(null);
+  const [relayMode, setRelayMode] = useState<"24R" | "APM">("24R");
   const [isRelayLoading, setIsRelayLoading] = useState(false);
   const [relayError, setRelayError] = useState("");
 
-  const [isLoadingShippingOptions, setIsLoadingShippingOptions] = useState(false);
+  const relayWidgetRef = useRef<HTMLDivElement>(null);
 
   const [formData, setFormData] = useState(() => {
     try {
@@ -162,53 +148,12 @@ export default function Checkout() {
   ) => {
     const { name, value } = event.target;
 
-    if (name === "postalCode" || name === "city") {
-      setShippingOptions([]);
-      setIsLoadingShippingOptions(false);
-    }
-
     setFormData((current: typeof formData) => ({
       ...current,
       [name]: value,
     }));
   };
 
-  const handleSearchRelayPoints = async () => {
-    if (!formData.postalCode || !formData.city) {
-      setRelayError("Veuillez renseigner votre code postal et votre ville.");
-      return;
-    }
-
-    setIsRelayLoading(true);
-    setRelayError("");
-    setSelectedRelayPoint(null);
-
-    try {
-      const points = await getRelayPoints(
-        shippingMethod,
-        formData.postalCode,
-        formData.city
-      );
-
-      setRelayPoints(points);
-
-      if (points.length === 0) {
-        setRelayError(
-          "Aucun point relais disponible pour cette adresse."
-        );
-      }
-    } catch (error) {
-      console.error(error);
-      setRelayPoints([]);
-      setRelayError(
-        "Impossible de récupérer les points relais."
-      );
-    } finally {
-      setIsRelayLoading(false);
-    }
-  };
-
-  
   const handleSubmit = async () => {
     if (isSubmittingRef.current) return;
 
@@ -233,12 +178,6 @@ export default function Checkout() {
         shippingPostalCode: formData.postalCode,
         shippingCity: formData.city,
         shippingPhone: formData.phone,
-
-        ...(selectedShippingMethod?.name !== "Lettre Suivie"
-          ? {
-              shippingOptionCode: selectedShippingOption?.code,
-            }
-          : {}),
 
         ...(isRelayDelivery && selectedRelayPoint
           ? {
@@ -295,97 +234,14 @@ export default function Checkout() {
     0
   );
 
-  const cartTotalWeight =
-    Math.round((cartTotalWeightGrams / 1000) * 1000) / 1000;
+  const roundedCartWeightGrams = Math.ceil(cartTotalWeightGrams);
 
   const selectedShippingRate = shippingRates.find(
     (rate) =>
       rate.shippingMethodId === shippingMethod &&
-      cartTotalWeightGrams >= Number(rate.minWeight) &&
-      cartTotalWeightGrams <= Number(rate.maxWeight)
+      roundedCartWeightGrams >= Number(rate.minWeight) &&
+      roundedCartWeightGrams <= Number(rate.maxWeight)
   );
-
-  const canLoadShippingOptions =
-    Boolean(formData.postalCode.trim()) &&
-    Boolean(formData.city.trim()) &&
-    cartTotalWeight > 0;
-
-    const shippingOptionsKey = [
-      formData.postalCode.trim(),
-      formData.city.trim().toLowerCase(),
-      cartTotalWeight,
-    ].join("|");
-
-    const hasCurrentShippingOptions =
-      canLoadShippingOptions &&
-      loadedShippingOptionsKey === shippingOptionsKey;
-  
-  useEffect(() => {
-    let cancelled = false;
-
-    if (!canLoadShippingOptions) {
-      return;
-    }
-
-    const sendcloudMethods = shippingMethods.filter(
-      (method) => method.name !== "Lettre Suivie"
-    );
-
-    if (sendcloudMethods.length === 0) {
-      return;
-    }
-
-    const timeoutId = window.setTimeout(async () => {
-      setIsLoadingShippingOptions(true);
-
-      const loadedOptions: IShippingOption[] = [];
-
-      try {
-        for (const method of sendcloudMethods) {
-          if (cancelled) return;
-
-          try {
-            const options = await getShippingOptions(
-              method.id,
-              formData.postalCode.trim(),
-              formData.city.trim(),
-              cartTotalWeight
-            );
-
-            if (cancelled) return;
-
-            loadedOptions.push(...options);
-          } catch (error) {
-            console.error(
-              `Erreur Sendcloud pour ${method.name} (${method.deliveryType}) :`,
-              error
-            );
-          }
-        }
-
-        if (!cancelled) {
-          setShippingOptions(loadedOptions);
-          setLoadedShippingOptionsKey(shippingOptionsKey);
-        }
-      } finally {
-        if (!cancelled) {
-          setIsLoadingShippingOptions(false);
-        }
-      }
-    }, 800);
-
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timeoutId);
-    };
-  }, [
-    shippingMethods,
-    formData.postalCode,
-    formData.city,
-    cartTotalWeight,
-    shippingOptionsKey,
-    canLoadShippingOptions,
-  ]);
 
   const selectedShippingMethod = shippingMethods.find(
     (method) => method.id === shippingMethod
@@ -394,33 +250,120 @@ export default function Checkout() {
   const isRelayDelivery =
     selectedShippingMethod?.deliveryType === "Point relais";
 
-  const selectedShippingOption = hasCurrentShippingOptions
-    ? shippingOptions.find((option) => {
-        if (!selectedShippingMethod) {
-          return false;
-        }
-
-        const serviceKey =
-          `${selectedShippingMethod.name}-${selectedShippingMethod.deliveryType}`;
-
-        const serviceCode = shippingServiceCodes[serviceKey];
-
-        return option.code === serviceCode;
-      })
-    : undefined;
-
-  const shippingCost =
-    selectedShippingMethod?.name === "Lettre Suivie"
-      ? selectedShippingRate
-        ? Number(selectedShippingRate.cost)
-        : 0
-      : selectedShippingOption?.quotes?.[0]
-        ? Number(
-            selectedShippingOption.quotes[0].price.total.value
-          )
-        : 0;
+  const shippingCost = selectedShippingRate
+    ? Number(selectedShippingRate.cost)
+    : 0;
 
   const cartTotal = cartSubtotal + shippingCost;
+
+
+  useEffect(() => {
+    if (!isRelayModalOpen) return;
+
+    let cancelled = false;
+
+    const initializeWidget = async () => {
+      if (!formData.postalCode || !formData.city) {
+        setRelayError(
+          "Veuillez renseigner votre code postal et votre ville."
+        );
+        return;
+      }
+
+      const brand = import.meta.env.VITE_MONDIAL_RELAY_BRAND;
+
+      if (!brand?.trim()) {
+        setRelayError(
+          "La configuration Mondial Relay est manquante."
+        );
+        return;
+      }
+
+      setIsRelayLoading(true);
+      setRelayError("");
+
+      try {
+        await loadMondialRelayWidget();
+
+        if (cancelled || !relayWidgetRef.current) return;
+
+        if (!window.jQuery) {
+          throw new Error("jQuery est indisponible.");
+        }
+
+        const widget = window.jQuery("#Zone_Widget");
+
+        if (typeof widget.MR_ParcelShopPicker !== "function") {
+          throw new Error("Le widget Mondial Relay est indisponible.");
+        }
+
+        relayWidgetRef.current.innerHTML = "";
+
+        widget.MR_ParcelShopPicker({
+          Target: "#mr-selected-parcelshop",
+          Brand: brand.trim(),
+          Country: "FR",
+          PostCode: formData.postalCode,
+          City: formData.city,
+          Weight: roundedCartWeightGrams,
+          ColLivMod: "24R",
+          Responsive: true,
+
+          OnParcelShopSelected: (data: MondialRelayParcelShop) => {
+            if (cancelled) return;
+
+            setSelectedRelayPoint({
+              relayPointId: data.ID,
+              relayPointName: data.Nom.trim(),
+              relayPointAddress: [
+                data.Adresse1,
+                data.Adresse2,
+              ]
+                .filter((part) => part?.trim())
+                .join(", "),
+              relayPointPostalCode: data.CP,
+              relayPointCity: data.Ville.trim(),
+              relayPointCountry: "France",
+              carrier: "Mondial Relay",
+              distance: null,
+              openingHours: data.HoursHtmlTable
+                ? [data.HoursHtmlTable]
+                : [],
+            });
+
+            setIsRelayModalOpen(false);
+          },
+        });
+      } catch (error) {
+        console.error("Erreur widget Mondial Relay :", error);
+
+        if (!cancelled) {
+          setRelayError(
+            "Impossible de charger le widget Mondial Relay. Réessayez."
+          );
+        }
+      } finally {
+        if (!cancelled) {
+          setIsRelayLoading(false);
+        }
+      }
+    };
+
+    initializeWidget();
+
+    return () => {
+      cancelled = true;
+
+      if (relayWidgetRef.current) {
+        relayWidgetRef.current.innerHTML = "";
+      }
+    };
+  }, [
+    isRelayModalOpen,
+    formData.postalCode,
+    formData.city,
+    roundedCartWeightGrams,
+  ]);
 
   return (
     <main className="checkout-page">
@@ -711,50 +654,22 @@ export default function Checkout() {
               Mode de livraison
             </h2>
 
-            {isLoadingShippingOptions && canLoadShippingOptions && (
-              <p className="checkout-shipping-loading" role="status">
-                Recherche des tarifs de livraison en cours…
-              </p>
-            )}
-
             <div className="checkout-shipping-methods">
 
               {[
-                "Chronopost",
-                "Colissimo",
                 "Mondial Relay",
                 "Lettre Suivie",
               ].map((shippingName) => {
-
                 const methods = shippingMethods.filter((method) => {
                   if (method.name !== shippingName) {
                     return false;
                   }
 
-                  if (method.name === "Lettre Suivie") {
-                    if (cartTotalWeight > 0.02) {
-                      return false;
-                    }
-
-                    return shippingRates.some(
-                      (rate) =>
-                        rate.shippingMethodId === method.id &&
-                        cartTotalWeightGrams >= Number(rate.minWeight) &&
-                        cartTotalWeightGrams <= Number(rate.maxWeight)
-                    );
-                  }
-
-                  const serviceKey =
-                    `${method.name}-${method.deliveryType}`;
-
-                  const serviceCode =
-                    shippingServiceCodes[serviceKey];
-
-                  return (
-                    hasCurrentShippingOptions &&
-                    shippingOptions.some(
-                      (option) => option.code === serviceCode
-                    )
+                  return shippingRates.some(
+                    (rate) =>
+                      rate.shippingMethodId === method.id &&
+                      roundedCartWeightGrams >= Number(rate.minWeight) &&
+                      roundedCartWeightGrams <= Number(rate.maxWeight)
                   );
                 });
 
@@ -767,100 +682,48 @@ export default function Checkout() {
                     className="checkout-shipping-group"
                     key={shippingName}
                   >
-
                     <h3 className="low-title">
                       {shippingName}
                     </h3>
 
                     <div className="checkout-shipping-options-row">
+                      {methods.map((method) => {
+                        const rate = shippingRates.find(
+                          (rate) =>
+                            rate.shippingMethodId === method.id &&
+                            roundedCartWeightGrams >= Number(rate.minWeight) &&
+                            roundedCartWeightGrams <= Number(rate.maxWeight)
+                        );
 
-                      {methods.map((method) => (
-                        <label
-                          className="checkout-shipping-option"
-                          key={method.id}
-                        >
+                        return (
+                          <label
+                            className="checkout-shipping-option"
+                            key={method.id}
+                          >
+                            <input
+                              type="radio"
+                              name="shippingMethod"
+                              value={method.id}
+                              checked={shippingMethod === method.id}
+                              onChange={() => {
+                                setShippingMethod(method.id);
+                                setSelectedRelayPoint(null);
+                              }}
+                            />
 
-                          <input
-                            type="radio"
-                            name="shippingMethod"
-                            value={method.id}
-                            checked={
-                              shippingMethod === method.id
-                            }
-                            onChange={(event) =>
-                              setShippingMethod(
-                                Number(event.target.value)
-                              )
-                            }
-                          />
+                            <span className="checkout-shipping-option-content">
+                              <strong>{method.deliveryType}</strong>
 
-                          <span className="checkout-shipping-option-content">
-
-                            <strong>
-                              {method.deliveryType}
-                            </strong>
-
-                            <small>
-                              {(() => {
-
-                                if (
-                                  method.name ===
-                                  "Lettre Suivie"
-                                ) {
-
-                                  const rate =
-                                    shippingRates.find(
-                                      (rate) =>
-                                        rate.shippingMethodId ===
-                                          method.id &&
-                                        cartTotalWeightGrams >=
-                                          Number(rate.minWeight) &&
-                                        cartTotalWeightGrams <=
-                                          Number(rate.maxWeight)
-                                    );
-
-                                  return rate
-                                    ? `${Number(rate.cost)
-                                        .toFixed(2)
-                                        .replace(".", ",")} €`
-                                    : "Calcul...";
-                                }
-
-                                const serviceKey =
-                                  `${method.name}-${method.deliveryType}`;
-
-                                const serviceCode =
-                                  shippingServiceCodes[
-                                    serviceKey
-                                  ];
-
-                                const option = hasCurrentShippingOptions
-                                  ? shippingOptions.find(
-                                      (option) => option.code === serviceCode
-                                    )
-                                  : undefined;
-
-                                const quote =
-                                  option?.quotes?.[0];
-
-                                return quote
-                                  ? `${Number(
-                                      quote.price.total.value
-                                    )
-                                      .toFixed(2)
-                                      .replace(".", ",")} €`
-                                  : "Calcul...";
-
-                              })()}
-                            </small>
-
-                          </span>
-
-                        </label>
-                      ))}
-
+                              <small>
+                                {rate
+                                  ? `${Number(rate.cost).toFixed(2).replace(".", ",")} €`
+                                  : "Indisponible"}
+                              </small>
+                            </span>
+                          </label>
+                        );
+                      })}
                     </div>
-
                   </div>
                 );
               })}
@@ -914,8 +777,8 @@ export default function Checkout() {
                   <button
                     type="button"
                     onClick={() => {
+                      setRelayError("");
                       setIsRelayModalOpen(true);
-                      handleSearchRelayPoints();
                     }}
                   >
                     {selectedRelayPoint
@@ -953,63 +816,55 @@ export default function Checkout() {
 
                   <div className="checkout-relay-modal-content">
 
+                    <p>Choisissez le type de point de retrait :</p>
+
+                    <div className="checkout-relay-mode-selector">
+                      <button
+                        type="button"
+                        className={relayMode === "24R" ? "active" : ""}
+                        onClick={() => {
+                          setRelayMode("24R");
+                          setSelectedRelayPoint(null);
+
+                          window.jQuery?.("#Zone_Widget").trigger("MR_SetParams", {
+                            ColLivMod: "24R",
+                          });
+                        }}
+                      >
+                        Point Relais
+                      </button>
+
+                      <button
+                        type="button"
+                        className={relayMode === "APM" ? "active" : ""}
+                        onClick={() => {
+                          setRelayMode("APM");
+                          setSelectedRelayPoint(null);
+
+                          window.jQuery?.("#Zone_Widget").trigger("MR_SetParams", {
+                            ColLivMod: "APM",
+                          });
+                        }}
+                      >
+                        Locker
+                      </button>
+                    </div>
+
                     {isRelayLoading && (
-                      <p>
-                        Recherche des points relais...
-                      </p>
+                      <p>Chargement du widget Mondial Relay...</p>
                     )}
 
-                    {!isRelayLoading && relayError && (
-                      <p>
-                        {relayError}
-                      </p>
-                    )}
+                    {relayError && <p>{relayError}</p>}
 
-                    {!isRelayLoading &&
-                      !relayError &&
-                      relayPoints.length > 0 && (
-                        <div className="checkout-relay-points">
+                    <input
+                      type="hidden"
+                      id="mr-selected-parcelshop"
+                    />
 
-                          {relayPoints.map((point) => (
-                            <button
-                              type="button"
-                              className="checkout-relay-point-option"
-                              key={point.relayPointId}
-                              onClick={() => {
-                                setSelectedRelayPoint(point);
-                                setIsRelayModalOpen(false);
-                              }}
-                            >
-
-                              <div>
-
-                                <strong>
-                                  {point.relayPointName}
-                                </strong>
-
-                                <p>
-                                  {point.relayPointAddress}
-                                  <br />
-
-                                  {point.relayPointPostalCode}{" "}
-                                  {point.relayPointCity}
-                                </p>
-
-                              </div>
-
-                              <span>
-                                {point.distance !== null
-                                  ? `${Math.round(
-                                      point.distance
-                                    )} m`
-                                  : ""}
-                              </span>
-
-                            </button>
-                          ))}
-
-                        </div>
-                      )}
+                    <div
+                      id="Zone_Widget"
+                      ref={relayWidgetRef}
+                    />
 
                   </div>
 

@@ -2,8 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import "./myorders.css";
 
-import { getMyOrders, updateOrder, cancelOrder, getRelayPoints } from "../../api";
+import { getMyOrders, updateOrder, cancelOrder } from "../../api";
 import type { IUserOrder, IRelayPoint } from "../../@types/index.ts";
+
+import {
+    loadMondialRelayWidget,
+    type MondialRelayParcelShop,
+} from "../../utils/mondialRelayWidget";
 
 
 /* ========================================
@@ -14,6 +19,7 @@ type OrderItem = {
     name: string;
     quantity: number;
     unitPrice: number;
+    unitWeight: number;
 };
 
 type Order = {
@@ -34,7 +40,7 @@ type Order = {
     shippingCountry: string;
     shippingPhone: string;
     orderRelayPoint: {
-        relayPointId: number;
+        relayPointId: string;
         relayPointName: string;
         relayPointAddress: string;
         relayPointPostalCode: string;
@@ -84,10 +90,13 @@ export default function MyOrders() {
 
     const [isSavingDelivery, setIsSavingDelivery] = useState(false);
 
-    const [relayPoints, setRelayPoints] = useState<IRelayPoint[]>([]);
     const [selectedRelayPoint, setSelectedRelayPoint] = useState<IRelayPoint | null>(null);
     const [isRelayLoading, setIsRelayLoading] = useState(false);
     const [relayError, setRelayError] = useState("");
+    const [isRelayModalOpen, setIsRelayModalOpen] = useState(false);
+    const [relayMode, setRelayMode] = useState<"24R" | "APM">("24R");
+
+    const relayWidgetRef = useRef<HTMLDivElement>(null);
 
     const [deliveryErrors, setDeliveryErrors] = useState({
         firstName: "",
@@ -145,6 +154,7 @@ export default function MyOrders() {
                             name: line.product.name,
                             quantity: line.quantity,
                             unitPrice: Number(line.unitPrice),
+                            unitWeight: Number(line.unitWeight),
                         })),
                     };
                 });
@@ -204,6 +214,7 @@ export default function MyOrders() {
                         name: line.product.name,
                         quantity: line.quantity,
                         unitPrice: Number(line.unitPrice),
+                        unitWeight: Number(line.unitWeight),
                     })),
                 };
             });
@@ -231,7 +242,7 @@ export default function MyOrders() {
         }));
     };
 
-    const handleSearchRelayPoints = async () => {
+    const handleSearchRelayPoints = () => {
         if (
             !deliveryForm.postalCode.trim() ||
             !deliveryForm.city.trim()
@@ -242,38 +253,9 @@ export default function MyOrders() {
             return;
         }
 
-        setIsRelayLoading(true);
         setRelayError("");
         setSelectedRelayPoint(null);
-
-        try {
-            if (!selectedOrderData) {
-            setRelayError("Commande introuvable.");
-            return;
-        }
-
-        const points = await getRelayPoints(
-            selectedOrderData.shippingMethodId,
-            deliveryForm.postalCode,
-            deliveryForm.city
-        );
-
-            setRelayPoints(points);
-
-            if (points.length === 0) {
-                setRelayError(
-                    "Aucun point relais disponible pour cette adresse."
-                );
-            }
-        } catch (error) {
-            console.error(error);
-            setRelayPoints([]);
-            setRelayError(
-                "Impossible de récupérer les points relais."
-            );
-        } finally {
-            setIsRelayLoading(false);
-        }
+        setIsRelayModalOpen(true);
     };
 
     const handleUpdateDelivery = async () => {
@@ -375,7 +357,6 @@ export default function MyOrders() {
             );
 
             setSelectedRelayPoint(null);
-            setRelayPoints([]);
             setRelayError("");
 
             setIsEditingDelivery(false);
@@ -459,6 +440,100 @@ export default function MyOrders() {
         (order) => order.id === selectedOrder
     );
 
+    const roundedCartWeightGrams = selectedOrderData
+        ? Math.ceil(
+            selectedOrderData.items.reduce(
+                (total, item) => total + item.unitWeight * item.quantity,
+                0
+            )
+        )
+        : 0;
+
+        useEffect(() => {
+            if (!isRelayModalOpen || !selectedOrderData || !relayWidgetRef.current) {
+                return;
+            }
+
+            let cancelled = false;
+
+            const initWidget = async () => {
+                try {
+                    setIsRelayLoading(true);
+                    setRelayError("");
+
+                    await loadMondialRelayWidget();
+
+                    if (cancelled || !relayWidgetRef.current) {
+                        return;
+                    }
+
+                    const brand = import.meta.env.VITE_MONDIAL_RELAY_BRAND;
+
+                    if (!brand) {
+                        throw new Error("Configuration Mondial Relay manquante.");
+                    }
+
+                    const widget = window.jQuery;
+
+                    if (!widget) {
+                        throw new Error("Le widget Mondial Relay n'a pas pu être chargé.");
+                    }
+
+                    relayWidgetRef.current.innerHTML = "";
+
+                    widget("#Zone_Widget").MR_ParcelShopPicker({
+                        Target: "#mr-selected-parcelshop",
+                        Brand: brand.trim(),
+                        Country: "FR",
+                        PostCode: deliveryForm.postalCode,
+                        City: deliveryForm.city,
+                        Weight: roundedCartWeightGrams,
+                        ColLivMod: relayMode,
+                        Responsive: true,
+                        OnParcelShopSelected: (point: MondialRelayParcelShop) => {
+                            setSelectedRelayPoint({
+                                relayPointId: String(point.ID),
+                                relayPointName: point.Nom,
+                                relayPointAddress: [point.Adresse1, point.Adresse2]
+                                    .filter(Boolean)
+                                    .join(" "),
+                                relayPointPostalCode: point.CP,
+                                relayPointCity: point.Ville,
+                                relayPointCountry: "France",
+                                carrier: "Mondial Relay",
+                                distance: null,
+                                openingHours: [],
+                            });
+                            setRelayError("");
+                            setIsRelayModalOpen(false);
+                        },
+                    });
+                } catch (error) {
+                    console.error(error);
+                    if (!cancelled) {
+                        setRelayError(
+                            "Impossible de charger le widget Mondial Relay."
+                        );
+                    }
+                } finally {
+                    if (!cancelled) {
+                        setIsRelayLoading(false);
+                    }
+                }
+            };
+
+            void initWidget();
+
+            return () => {
+                cancelled = true;
+            };
+        }, [
+            isRelayModalOpen,
+            selectedOrderData,
+            deliveryForm.postalCode,
+            deliveryForm.city,
+            roundedCartWeightGrams,
+        ]);
 
     return (
         <main className="myorders-page">
@@ -866,15 +941,27 @@ export default function MyOrders() {
 
                                     {selectedOrderData.orderRelayPoint && (
                                         <div className="myorders-relay-edit">
-
-                                            <h4 className="low-title">
-                                                Point relais
-                                            </h4>
+                                            <h4 className="low-title">Point relais / Locker</h4>
 
                                             <p>
-                                                Recherchez un nouveau point relais si vous modifiez
-                                                votre adresse, votre code postal ou votre ville.
+                                                Vous pouvez choisir un nouveau point de retrait si vous
+                                                modifiez votre adresse, votre code postal ou votre ville.
                                             </p>
+
+                                            {selectedRelayPoint ? (
+                                                <div className="myorders-relay-option selected">
+                                                    <strong>{selectedRelayPoint.relayPointName}</strong>
+                                                    <span>{selectedRelayPoint.relayPointAddress}</span>
+                                                    <span>
+                                                        {selectedRelayPoint.relayPointPostalCode}{" "}
+                                                        {selectedRelayPoint.relayPointCity}
+                                                    </span>
+                                                </div>
+                                            ) : (
+                                                <p>
+                                                    Point actuel : {selectedOrderData.orderRelayPoint.relayPointName}
+                                                </p>
+                                            )}
 
                                             <button
                                                 type="button"
@@ -882,58 +969,69 @@ export default function MyOrders() {
                                                 onClick={handleSearchRelayPoints}
                                                 disabled={isRelayLoading}
                                             >
-                                                {isRelayLoading
-                                                    ? "Recherche..."
-                                                    : "Rechercher un point relais"}
+                                                Choisir / Modifier le point de retrait
                                             </button>
 
                                             {relayError && (
-                                                <p className="myorders-form-error">
-                                                    {relayError}
-                                                </p>
+                                                <p className="myorders-form-error">{relayError}</p>
                                             )}
 
-                                            {relayPoints.length > 0 && (
-                                                <div className="myorders-relay-list">
-
-                                                    {relayPoints.map((relayPoint) => (
+                                            {isRelayModalOpen && (
+                                                <div className="myorders-relay-modal">
+                                                    <div className="myorders-relay-modal-header">
+                                                        <h4>Choisir un point de retrait</h4>
 
                                                         <button
                                                             type="button"
-                                                            key={relayPoint.relayPointId}
-                                                            className={
-                                                                selectedRelayPoint?.relayPointId ===
-                                                                relayPoint.relayPointId
-                                                                    ? "myorders-relay-option selected"
-                                                                    : "myorders-relay-option"
-                                                            }
-                                                            onClick={() =>
-                                                                setSelectedRelayPoint(relayPoint)
-                                                            }
+                                                            onClick={() => setIsRelayModalOpen(false)}
                                                         >
-                                                            <strong>
-                                                                {relayPoint.relayPointName}
-                                                            </strong>
+                                                            Fermer
+                                                        </button>
+                                                    </div>
 
-                                                            <span>
-                                                                {relayPoint.relayPointAddress}
-                                                            </span>
-
-                                                            <span>
-                                                                {relayPoint.relayPointPostalCode}{" "}
-                                                                {relayPoint.relayPointCity}
-                                                            </span>
-
+                                                    <div className="checkout-relay-mode-selector">
+                                                        <button
+                                                            type="button"
+                                                            className={relayMode === "24R" ? "active" : ""}
+                                                            onClick={() => {
+                                                                setRelayMode("24R");
+                                                                window.jQuery?.("#Zone_Widget").trigger(
+                                                                    "MR_SetParams",
+                                                                    { ColLivMod: "24R" }
+                                                                );
+                                                            }}
+                                                        >
+                                                            Point Relais
                                                         </button>
 
-                                                    ))}
+                                                        <button
+                                                            type="button"
+                                                            className={relayMode === "APM" ? "active" : ""}
+                                                            onClick={() => {
+                                                                setRelayMode("APM");
+                                                                window.jQuery?.("#Zone_Widget").trigger(
+                                                                    "MR_SetParams",
+                                                                    { ColLivMod: "APM" }
+                                                                );
+                                                            }}
+                                                        >
+                                                            Locker
+                                                        </button>
+                                                    </div>
 
+                                                    <input
+                                                        type="hidden"
+                                                        id="mr-selected-parcelshop"
+                                                    />
+
+                                                    <div
+                                                        id="Zone_Widget"
+                                                        ref={relayWidgetRef}
+                                                    />
                                                 </div>
                                             )}
-
                                         </div>
                                     )}
-
 
                                     <div className="myorders-form-actions">
 
@@ -1019,7 +1117,6 @@ export default function MyOrders() {
                                                 });
 
                                                 setSelectedRelayPoint(null);
-                                                setRelayPoints([]);
                                                 setRelayError("");
 
                                                 setIsEditingDelivery(true);
