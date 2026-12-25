@@ -62,7 +62,7 @@ export default function Privacy() {
                         <p className="default-text">Vos données sont traitées par Le Bihan Jean-Pierre / Gravelya Studio et transmises uniquement aux prestataires nécessaires à l'exécution du service :</p>
                         <ul>
                             <li className="default-text">Stripe (traitement des paiements)</li>
-                            <li className="default-text">Sendcloud et les transporteurs partenaires — Mondial Relay, Colissimo, Lettre Suivie (traitement et livraison de votre commande)</li>
+                            <li className="default-text">Mondial Relay et La Poste (Lettre Suivie) — traitement et livraison de votre commande. Certaines anciennes commandes ont pu être traitées via Sendcloud.</li>
                             <li className="default-text">Nos hébergeurs techniques (Netlify, Render, et la base de données Neon/Supabase)</li>
                         </ul>
                         <p className="default-text">Aucune donnée n'est vendue ou cédée à des tiers à des fins commerciales.</p>

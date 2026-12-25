@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { cancelOrder,createSendcloudShipment, downloadSendcloudLabel, getAllOrders, refreshSendcloudShipment, retrySendcloudShipment, updateOrder } from "../../api";
+import { cancelOrder, getAllOrders, updateOrder } from "../../api";
 import "./admin-orders.css";
 
 type OrderStatus =
@@ -47,7 +47,6 @@ type Order = {
     sendcloudTrackingNumber?: string | null;
     sendcloudTrackingUrl?: string | null;
     sendcloudLabelUrl?: string | null;
-    sendcloudError?: string | null;
     sendcloudCreatedAt?: string | null;
     created_at: string;
     shippingFirstName: string;
@@ -117,13 +116,6 @@ export default function AdminOrders() {
     const [error, setError] = useState("");
     const [saveError, setSaveError] = useState("");
 
-    const [sendcloudAction, setSendcloudAction] = useState<
-        "create" | "refresh" | "retry" | "download" | null
-    >(null);
-
-    const [sendcloudError, setSendcloudError] = useState("");
-    const [sendcloudMessage, setSendcloudMessage] = useState("");
-
     const orderDialogRef = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
@@ -173,7 +165,7 @@ export default function AdminOrders() {
     };
 
     const closeOrderDialog = () => {
-        if (saving || sendcloudAction) {
+        if (saving) {
             return;
         }
 
@@ -266,89 +258,6 @@ export default function AdminOrders() {
             );
         } finally {
             setSaving(false);
-        }
-    };
-
-    const handleSendcloudAction = async (
-        action: "create" | "refresh" | "retry"
-    ) => {
-        if (!selectedOrder || sendcloudAction) {
-            return;
-        }
-
-        try {
-            setSendcloudAction(action);
-            setSendcloudError("");
-            setSendcloudMessage("");
-
-            if (action === "create") {
-                await createSendcloudShipment(selectedOrder.id);
-            } else if (action === "refresh") {
-                await refreshSendcloudShipment(selectedOrder.id);
-            } else {
-                await retrySendcloudShipment(selectedOrder.id);
-            }
-
-            const updatedOrders = await getAllOrders();
-
-            setOrders(updatedOrders);
-
-            const updatedOrder = updatedOrders.find(
-                (order: Order) => order.id === selectedOrder.id
-            );
-
-            if (updatedOrder) {
-                setSelectedOrder(updatedOrder);
-            }
-
-            setSendcloudMessage(
-                action === "create"
-                    ? "La demande de création Sendcloud a été traitée."
-                    : action === "refresh"
-                        ? "Les informations de l'expédition ont été actualisées."
-                        : "La demande de relance a été traitée."
-            );
-        } catch (error) {
-            setSendcloudError(
-                error instanceof Error
-                    ? error.message
-                    : "Une erreur est survenue lors de l'action Sendcloud."
-            );
-        } finally {
-            setSendcloudAction(null);
-        }
-    };
-
-    const handleDownloadSendcloudLabel = async () => {
-        if (!selectedOrder || sendcloudAction) {
-            return;
-        }
-
-        try {
-            setSendcloudAction("download");
-            setSendcloudError("");
-            setSendcloudMessage("");
-
-            const blob = await downloadSendcloudLabel(selectedOrder.id);
-            const url = URL.createObjectURL(blob);
-            const link = document.createElement("a");
-
-            link.href = url;
-            link.download = `etiquette-${selectedOrder.orderNumber}.pdf`;
-
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-
-            window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-        } catch (error) {
-            setSendcloudError(
-                error instanceof Error
-                    ? error.message
-                    : "Impossible de télécharger l'étiquette Sendcloud."
-            );
-        } finally {
-            setSendcloudAction(null);
         }
     };
 
@@ -594,41 +503,33 @@ export default function AdminOrders() {
                             )}
                         </section>
 
-                        <section className="admin-order-dialog-section admin-order-sendcloud">
-                            <h3 className="low-title">Expédition Sendcloud</h3>
+                        <section className="admin-order-dialog-section">
+                            <h3 className="low-title">Anciennes informations d'expédition</h3>
 
-                            <p>
-                                <strong>Statut :</strong>{" "}
-                                {selectedOrder.sendcloudStatus === "CREEE"
-                                ? "Expédition créée"
-                                : selectedOrder.sendcloudStatus === "ANNULEE"
-                                    ? "Expédition annulée"
-                                    : selectedOrder.sendcloudStatus === "EN_COURS"
-                                    ? "Création en cours"
-                                    : selectedOrder.sendcloudStatus === "ERREUR"
-                                        ? "Erreur"
-                                        : selectedOrder.sendcloudStatus === "DRY_RUN"
-                                        ? "Simulation"
-                                        : selectedOrder.sendcloudStatus || "Non créée"}
-                            </p>
+                            {selectedOrder.sendcloudStatus && (
+                                <p>
+                                    <strong>Ancien statut :</strong>{" "}
+                                    {selectedOrder.sendcloudStatus}
+                                </p>
+                            )}
 
                             {selectedOrder.sendcloudShipmentId && (
                                 <p>
-                                    <strong>ID expédition :</strong>{" "}
+                                    <strong>Ancien ID expédition :</strong>{" "}
                                     {selectedOrder.sendcloudShipmentId}
                                 </p>
                             )}
 
                             {selectedOrder.sendcloudParcelId && (
                                 <p>
-                                    <strong>ID colis :</strong>{" "}
+                                    <strong>Ancien ID colis :</strong>{" "}
                                     {selectedOrder.sendcloudParcelId}
                                 </p>
                             )}
 
                             {selectedOrder.sendcloudTrackingNumber && (
                                 <p>
-                                    <strong>Numéro de suivi :</strong>{" "}
+                                    <strong>Ancien numéro de suivi :</strong>{" "}
                                     {selectedOrder.sendcloudTrackingNumber}
                                 </p>
                             )}
@@ -647,89 +548,10 @@ export default function AdminOrders() {
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >
-                                        Consulter le suivi
+                                        Consulter l'ancien suivi
                                     </a>
                                 </p>
                             )}
-
-                            {selectedOrder.sendcloudParcelId && (
-                                <p>
-                                    <button
-                                        type="button"
-                                        className="admin-order-button"
-                                        onClick={handleDownloadSendcloudLabel}
-                                        disabled={sendcloudAction !== null}
-                                    >
-                                        {sendcloudAction === "download"
-                                            ? "Téléchargement..."
-                                            : "Télécharger l'étiquette d'expédition"}
-                                    </button>
-                                </p>
-                            )}
-
-                            {selectedOrder.sendcloudError && (
-                                <p className="admin-order-sendcloud-error">
-                                    <strong>Erreur Sendcloud :</strong>{" "}
-                                    {selectedOrder.sendcloudError}
-                                </p>
-                            )}
-
-                            {sendcloudMessage && (
-                                <p className="admin-order-sendcloud-success">
-                                    {sendcloudMessage}
-                                </p>
-                            )}
-
-                            {sendcloudError && (
-                                <p className="admin-order-sendcloud-error">
-                                    {sendcloudError}
-                                </p>
-                            )}
-
-                            {["CONFIRMEE", "EN_PREPARATION"].includes(selectedOrder.statut) &&
-                                !selectedOrder.sendcloudShipmentId &&
-                                ["NON_CREEE", "DRY_RUN"].includes(
-                                    selectedOrder.sendcloudStatus || "NON_CREEE"
-                                ) && (
-                                    <button
-                                        type="button"
-                                        className="admin-order-button"
-                                        onClick={() => handleSendcloudAction("create")}
-                                        disabled={sendcloudAction !== null}
-                                    >
-                                        {sendcloudAction === "create"
-                                            ? "Création en cours..."
-                                            : "Créer l'expédition Sendcloud"}
-                                    </button>
-                                )}
-
-                            {selectedOrder.sendcloudShipmentId && (
-                                <button
-                                    type="button"
-                                    className="admin-order-button"
-                                    onClick={() => handleSendcloudAction("refresh")}
-                                    disabled={sendcloudAction !== null}
-                                >
-                                    {sendcloudAction === "refresh"
-                                        ? "Actualisation..."
-                                        : "Actualiser l'expédition"}
-                                </button>
-                            )}
-
-                            {selectedOrder.statut === "CONFIRMEE" &&
-                                !selectedOrder.sendcloudShipmentId &&
-                                selectedOrder.sendcloudStatus === "ERREUR" && (
-                                    <button
-                                        type="button"
-                                        className="admin-order-button"
-                                        onClick={() => handleSendcloudAction("retry")}
-                                        disabled={sendcloudAction !== null}
-                                    >
-                                        {sendcloudAction === "retry"
-                                            ? "Relance en cours..."
-                                            : "Relancer l'expédition"}
-                                    </button>
-                                )}
                         </section>
 
                         <section className="admin-order-dialog-section">
