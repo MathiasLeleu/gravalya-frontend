@@ -482,6 +482,7 @@ export async function updateProduct(
     stockQuantity?: number;
     active?: boolean;
     categoryId?: number;
+    categoryIds?: number[];
     madeToOrder?: boolean;
     customizationOptions?: IProductCustomizationOptions;
   }

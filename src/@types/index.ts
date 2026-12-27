@@ -161,6 +161,7 @@ export interface IProduct {
     active: boolean;
     categoryId: number;
     category: ICategory;
+    categories: ICategory[];
     pictures: IPicture[];
 }
 
@@ -174,6 +175,7 @@ export interface ICreateProductForm {
     width: string;
     stockQuantity: string;
     categoryId: string;
+    categoryIds: string[];
     madeToOrder: boolean;
     customizationColors: string;
     customizationTextEnabled: boolean;
@@ -193,6 +195,7 @@ export interface ICreateProductPayload {
     width: number;
     stockQuantity: number;
     categoryId: number;
+    categoryIds: number[];
     madeToOrder: boolean;
     customizationOptions: IProductCustomizationOptions;
 }
@@ -207,6 +210,7 @@ export interface IEditProductForm {
     width: string;
     stockQuantity: string;
     categoryId: string;
+    categoryIds: string[];
     madeToOrder: boolean;
     customizationColors: string;
     customizationTextEnabled: boolean;

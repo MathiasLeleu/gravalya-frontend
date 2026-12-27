@@ -75,6 +75,7 @@ export default function AdminProducts() {
         width: "",
         stockQuantity: "",
         categoryId: "",
+        categoryIds: [],
         madeToOrder: false,
         customizationColors: "",
         customizationTextEnabled: false,
@@ -94,6 +95,7 @@ export default function AdminProducts() {
         width: "",
         stockQuantity: "",
         categoryId: "",
+        categoryIds: [],
         madeToOrder: false,
         customizationColors: "",
         customizationTextEnabled: false,
@@ -162,6 +164,12 @@ export default function AdminProducts() {
             width: String(product.width),
             stockQuantity: String(product.stockQuantity),
             categoryId: String(product.categoryId),
+            categoryIds: [
+                String(product.categoryId),
+                ...(product.categories ?? [])
+                    .filter((category) => category.id !== product.categoryId)
+                    .map((category) => String(category.id)),
+            ],
             madeToOrder: product.madeToOrder ?? false,
             customizationColors: (
                 product.customizationOptions?.colors ?? []
@@ -266,7 +274,7 @@ export default function AdminProducts() {
             !createForm.length ||
             !createForm.width ||
             (!createForm.madeToOrder && !createForm.stockQuantity) ||
-            !createForm.categoryId
+            createForm.categoryIds.length === 0
         ) {
             setError("Veuillez remplir tous les champs obligatoires.");
             return;
@@ -278,7 +286,8 @@ export default function AdminProducts() {
         const length = Number(createForm.length);
         const width = Number(createForm.width);
         const stockQuantity = Number(createForm.stockQuantity || 0);
-        const categoryId = Number(createForm.categoryId);
+        const categoryIds = createForm.categoryIds.map(Number);
+        const categoryId = categoryIds[0];
 
         if (
             !Number.isFinite(price) ||
@@ -357,6 +366,7 @@ export default function AdminProducts() {
                 width,
                 stockQuantity,
                 categoryId,
+                categoryIds,
                 madeToOrder: createForm.madeToOrder,
                 customizationOptions,
             });
@@ -397,7 +407,7 @@ export default function AdminProducts() {
             !editForm.length ||
             !editForm.width ||
             (!editForm.madeToOrder && !editForm.stockQuantity) ||
-            !editForm.categoryId
+            editForm.categoryIds.length === 0
         ) {
             setError("Tous les champs du produit sont requis.");
             return;
@@ -409,7 +419,8 @@ export default function AdminProducts() {
         const length = Number(editForm.length);
         const width = Number(editForm.width);
         const stockQuantity = Number(editForm.stockQuantity || 0);
-        const categoryId = Number(editForm.categoryId);
+        const categoryIds = editForm.categoryIds.map(Number);
+        const categoryId = categoryIds[0];
 
         if (
             !Number.isFinite(price) ||
@@ -488,6 +499,7 @@ export default function AdminProducts() {
                 width,
                 stockQuantity,
                 categoryId,
+                categoryIds,
                 madeToOrder: editForm.madeToOrder,
                 customizationOptions,
             });
@@ -855,6 +867,10 @@ async function handleAttachCloudinaryPicture() {
                                 categories.length > 0
                                     ? String(categories[0].id)
                                     : "",
+                            categoryIds:
+                                categories.length > 0
+                                    ? [String(categories[0].id)]
+                                    : [],
                             madeToOrder: false,
                             customizationColors: "",
                             customizationTextEnabled: false,
@@ -901,9 +917,22 @@ async function handleAttachCloudinaryPicture() {
                             <div className="admin-product-info">
                                 <h2>{product.name}</h2>
 
-                                <span className="admin-product-category">
-                                    {product.category?.name ?? "Sans catégorie"}
-                                </span>
+                                <div className="admin-product-category">
+                                    {(product.categories?.length
+                                        ? product.categories
+                                        : product.category
+                                        ? [product.category]
+                                        : []
+                                    ).map((category) => (
+                                        <span key={category.id}>
+                                            {category.name}
+                                        </span>
+                                    ))}
+
+                                    {!product.categories?.length && !product.category && (
+                                        <span>Sans catégorie</span>
+                                    )}
+                                </div>
 
                                 <div className="admin-product-details">
                                     <span>
@@ -1144,31 +1173,33 @@ async function handleAttachCloudinaryPicture() {
                             </label>
 
                             <div className="admin-edit-field">
-                                <label htmlFor="create-product-category">
-                                    Catégorie
-                                </label>
-                                <select
-                                    id="create-product-category"
-                                    value={createForm.categoryId}
-                                    onChange={(event) =>
-                                        setCreateForm({
-                                            ...createForm,
-                                            categoryId: event.target.value,
-                                        })
-                                    }
-                                >
-                                    <option value="" disabled>
-                                        Choisir une catégorie
-                                    </option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                <label>Catégories du produit</label>
+
+                                {categories.map((category) => (
+                                    <label key={category.id}>
+                                        <input
+                                            type="checkbox"
+                                            checked={createForm.categoryIds.includes(
+                                                String(category.id)
+                                            )}
+                                            onChange={(event) => {
+                                                const categoryIds = event.target.checked
+                                                    ? [...createForm.categoryIds, String(category.id)]
+                                                    : createForm.categoryIds.filter(
+                                                        (id) => id !== String(category.id)
+                                                    );
+
+                                                setCreateForm({
+                                                    ...createForm,
+                                                    categoryIds,
+                                                    categoryId: categoryIds[0] ?? "",
+                                                });
+                                            }}
+                                        />
+                                        {" "}
+                                        {category.name}
+                                    </label>
+                                ))}
                             </div>
 
                             <div className="admin-edit-field">
@@ -1523,31 +1554,33 @@ async function handleAttachCloudinaryPicture() {
                             </label>
 
                             <div className="admin-edit-field">
-                                <label htmlFor="edit-product-category">
-                                    Catégorie
-                                </label>
-                                <select
-                                    id="edit-product-category"
-                                    value={editForm.categoryId}
-                                    onChange={(event) =>
-                                        setEditForm({
-                                            ...editForm,
-                                            categoryId: event.target.value,
-                                        })
-                                    }
-                                >
-                                    <option value="" disabled>
-                                        Choisir une catégorie
-                                    </option>
-                                    {categories.map((category) => (
-                                        <option
-                                            key={category.id}
-                                            value={category.id}
-                                        >
-                                            {category.name}
-                                        </option>
-                                    ))}
-                                </select>
+                                <label>Catégories du produit</label>
+
+                                {categories.map((category) => (
+                                    <label key={category.id}>
+                                        <input
+                                            type="checkbox"
+                                            checked={editForm.categoryIds.includes(
+                                                String(category.id)
+                                            )}
+                                            onChange={(event) => {
+                                                const categoryIds = event.target.checked
+                                                    ? [...editForm.categoryIds, String(category.id)]
+                                                    : editForm.categoryIds.filter(
+                                                        (id) => id !== String(category.id)
+                                                    );
+
+                                                setEditForm({
+                                                    ...editForm,
+                                                    categoryIds,
+                                                    categoryId: categoryIds[0] ?? "",
+                                                });
+                                            }}
+                                        />
+                                        {" "}
+                                        {category.name}
+                                    </label>
+                                ))}
                             </div>
 
                             <div className="admin-edit-field">
