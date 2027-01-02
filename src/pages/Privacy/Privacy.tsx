@@ -29,7 +29,10 @@ export default function Privacy() {
                         <ul>
                             <li className="default-text">Lors d'une commande : nom, prénom, adresse postale, adresse e-mail, numéro de téléphone (si demandé pour la livraison)</li>
                             <li className="default-text">Lors d'un paiement : les données bancaires sont directement traitées par Stripe et ne transitent jamais par nos serveurs ni ne sont stockées par nos soins</li>
-                            <li className="default-text">Lors d'un contact (formulaire, e-mail) : nom, e-mail, contenu du message</li>
+                            <li className="default-text">
+                                Lors d'un contact (formulaire, e-mail) : nom, adresse e-mail, sujet,
+                                contenu du message et, le cas échéant, photo jointe à la demande.
+                            </li>
                             <li className="default-text">Données de personnalisation : textes, visuels ou fichiers que vous transmettez pour vos créations sur mesure</li>
                             <li className="default-text">Données de navigation : éventuels cookies techniques nécessaires au fonctionnement du site (panier, session)</li>
                         </ul>
@@ -62,6 +65,9 @@ export default function Privacy() {
                         <p className="default-text">Vos données sont traitées par Le Bihan Jean-Pierre / Gravelya Studio et transmises uniquement aux prestataires nécessaires à l'exécution du service :</p>
                         <ul>
                             <li className="default-text">Stripe (traitement des paiements)</li>
+                            <li className="default-text">
+                                Brevo (envoi des e-mails de contact) et Cloudinary (hébergement des photos jointes aux demandes de contact).
+                            </li>
                             <li className="default-text">Mondial Relay et La Poste (Lettre Suivie) — traitement et livraison de votre commande. Certaines anciennes commandes ont pu être traitées via Sendcloud.</li>
                             <li className="default-text">Nos hébergeurs techniques (Netlify, Render, et la base de données Neon/Supabase)</li>
                         </ul>
@@ -90,7 +96,9 @@ export default function Privacy() {
                         <ul>
                             <li className="default-text">Données liées à la relation commerciale (compte, historique de commande, échanges) : conservées pendant la durée de la relation commerciale puis jusqu'à 3 ans après le dernier contact</li>
                             <li className="default-text">Factures et pièces comptables : conservées 10 ans conformément aux obligations légales de conservation des documents comptables</li>
-                            <li className="default-text">Données de contact simple (sans commande) : conservées 3 ans maximum à compter du dernier échange</li>
+                            <li className="default-text">
+                                Messages de contact : conservés 3 ans maximum à compter du dernier échange. Photos jointes : conservées 3 ans maximum à compter de leur envoi.
+                            </li>
                         </ul>
                     </section>
 

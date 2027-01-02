@@ -100,9 +100,9 @@ export default function Home() {
                     Découvrir nos créations
                 </Link>
 
-                <p className="default-text">
+                <Link to="/contact" className="default-text">
                     Une idée sur-mesure ? Contactez-nous
-                </p>
+                </Link>
             </header>
 
             <section className="home-page-categories">

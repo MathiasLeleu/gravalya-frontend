@@ -25,6 +25,7 @@ import CGV from './pages/CGV/CGV'
 import About from './pages/About/About'
 import Privacy from './pages/Privacy/Privacy'
 import LegalNotice from './pages/LegalNotice/LegalNotice'
+import Contact from './pages/Contact/Contact'
 
 function App() {
 
@@ -121,6 +122,8 @@ function App() {
                         <Route path="/a-propos" element={<About />} />
                         <Route path="/politique-de-confidentialite" element={<Privacy />} />
                         <Route path="/mentions-legales" element={<LegalNotice />} />
+
+                        <Route path="/contact" element={<Contact />} />
 
                         <Route path="*" element={<NotFound />} />  
                     </Routes>

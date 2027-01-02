@@ -959,3 +959,22 @@ export async function cancelOrder(orderId: number) {
 
   return data;
 }
+
+export async function sendContactRequest(
+  payload: FormData
+): Promise<{ message: string }> {
+  const response = await fetch(`${baseUrl}/contact`, {
+    method: "POST",
+    body: payload,
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(
+      data.message || "Impossible d'envoyer votre demande de contact."
+    );
+  }
+
+  return data;
+}
