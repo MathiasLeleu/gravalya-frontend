@@ -96,13 +96,15 @@ export default function Home() {
                     Textile, badges, coques, stickers. Personnalisé ou non.
                 </p>
 
-                <Link to="/produits" className="home-page-button">
-                    Découvrir nos créations
-                </Link>
+                <div className="home-page-actions">
+                    <Link to="/produits" className="home-page-button">
+                        Découvrir nos créations
+                    </Link>
 
-                <Link to="/contact" className="default-text">
-                    Une idée sur-mesure ? Contactez-nous
-                </Link>
+                    <Link to="/contact" className="home-page-button home-page-button-secondary">
+                        Une idée sur-mesure ? Contactez-nous
+                    </Link>
+                </div>
             </header>
 
             <section className="home-page-categories">

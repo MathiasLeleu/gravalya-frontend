@@ -33,11 +33,20 @@
     line-height: 1.6;
 }
 
-.home-page-button {
-    display: inline-block;
-
+.home-page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
     margin-top: 30px;
-    margin-bottom: 30px;
+}
+
+.home-page-button {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+
     padding: 12px 24px;
 
     background-color: var(--main-color);
@@ -45,6 +54,10 @@
 
     text-decoration: none;
     border-radius: 6px;
+    cursor: pointer;
+    border: none;
+    font: inherit;
+    text-align: center;
 }
 
 .home-page-categories-actions {
